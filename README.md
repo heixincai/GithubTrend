@@ -17,7 +17,7 @@
 ## 快速开始
 
 ```bash
-cd /Users/mr.black/Projects/github-radar
+cd /Users/mr.black/Documents/AI/StarScope
 ./start.sh
 ```
 
