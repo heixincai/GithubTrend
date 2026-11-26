@@ -12,6 +12,20 @@ function cachePath(key: string, suffix: string): string {
   return path.join(CACHE_DIR, `${key}.${suffix}`);
 }
 
+function isPrivateHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (host === "localhost" || host.endsWith(".local") || host === "0.0.0.0" || host === "::1") {
+    return true;
+  }
+  if (host === "::" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80:")) {
+    return true;
+  }
+  if (/^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host)) return true;
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return true;
+  if (/^169\.254\./.test(host)) return true;
+  return false;
+}
+
 export async function GET(request: Request) {
   const rawUrl = new URL(request.url).searchParams.get("url");
   if (!rawUrl) return Response.json({ error: "缺少图片地址" }, { status: 400 });
@@ -24,6 +38,9 @@ export async function GET(request: Request) {
   }
   if (!["http:", "https:"].includes(target.protocol)) {
     return Response.json({ error: "仅支持 HTTP(S) 图片" }, { status: 400 });
+  }
+  if (isPrivateHostname(target.hostname)) {
+    return Response.json({ error: "不允许通过图片代理访问本机或内网地址" }, { status: 400 });
   }
 
   const key = createHash("sha256").update(target.toString()).digest("hex");

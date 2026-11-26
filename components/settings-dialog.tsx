@@ -61,15 +61,11 @@ export function SettingsDialog({ settings, onClose, onSaved }: Props) {
     setTesting(true);
     setMessage("");
     try {
-      const saveResponse = await fetch("/api/settings", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+      const response = await fetch("/api/settings/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ provider, baseUrl, model, ...(apiKey ? { apiKey } : {}) }),
       });
-      if (!saveResponse.ok) {
-        const payload = (await saveResponse.json()) as { error?: string };
-        throw new Error(payload.error || "保存配置失败");
-      }
-      const response = await fetch("/api/settings/test", { method: "POST" });
       const payload = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(payload.error || "连接失败");
       setMessage("连接成功，AI 服务可以正常响应。");

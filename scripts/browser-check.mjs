@@ -1,5 +1,7 @@
 import { chromium } from 'playwright-core';
 
+const BASE_URL = process.env.STARSCOPE_URL || 'http://127.0.0.1:3100';
+
 const browser = await chromium.launch({
   executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
@@ -9,7 +11,7 @@ const errors = [];
 page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
 page.on('pageerror', (error) => errors.push(error.message));
 
-await page.goto('http://localhost:3100', { waitUntil: 'networkidle', timeout: 60000 });
+await page.goto(BASE_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForSelector('.repo-card:not(.skeleton)', { timeout: 30000 });
 const title = await page.locator('h1').first().innerText();
 const cards = await page.locator('.repo-card:not(.skeleton)').count();
@@ -40,7 +42,7 @@ const modalVisible = await page.locator('.modal').isVisible();
 await page.screenshot({ path: '/tmp/starscope-settings.png' });
 await page.locator('.modal .icon-button').click();
 
-await page.goto('http://localhost:3100/repo/obra/superpowers', { waitUntil: 'networkidle', timeout: 60000 });
+await page.goto(`${BASE_URL}/repo/obra/superpowers`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForSelector('.markdown-body', { timeout: 30000 });
 const readerTitle = await page.locator('.repo-title h1').innerText();
 const readmeHeadings = await page.locator('.markdown-body h1, .markdown-body h2').count();

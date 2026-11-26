@@ -21,6 +21,7 @@ export function RepoReader({ fullName }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [overview, setOverview] = useState("");
+  const [overviewLoaded, setOverviewLoaded] = useState(false);
   const [overviewBusy, setOverviewBusy] = useState(false);
   const [overviewError, setOverviewError] = useState("");
   const [mode, setMode] = useState<"original" | "translated">("original");
@@ -54,6 +55,14 @@ export function RepoReader({ fullName }: Props) {
   }, [fullName]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (!settings?.aiConfigured || !repo || overviewLoaded) return;
+    setOverviewLoaded(true);
+    void generateOverview();
+    // generateOverview reads the latest repo state once settings are available.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings?.aiConfigured, repo, overviewLoaded]);
 
   async function generateOverview(force = false) {
     setOverviewBusy(true);

@@ -55,7 +55,7 @@ export async function generateOverview(
   fullName: string, description: string, readme: string, forceRefresh = false
 ): Promise<{ overview: string; cached: boolean }> {
   const config = getProviderConfig();
-  const cacheKey = artifactKey(fullName, `${description}\n${readme.slice(0, 12_000)}`);
+  const cacheKey = `${config.provider}:${config.model}:${artifactKey(fullName, `${description}\n${readme.slice(0, 12_000)}`)}`;
   if (!forceRefresh) {
     const cached = getArtifact("overview", cacheKey);
     if (cached) return { overview: cached, cached: true };
@@ -109,7 +109,14 @@ export async function* translateReadme(
   const translated: string[] = [];
   for (let i = 0; i < chunks.length; i++) {
     if (signal?.aborted) throw new DOMException("翻译已停止", "AbortError");
-    const translatedChunk = await translateBlock(config, chunks[i], i + 1, chunks.length);
+    const blockKey = `${cacheKey}:${i}`;
+    let translatedChunk = getArtifact("translation-block", blockKey);
+    if (!translatedChunk) {
+      translatedChunk = await translateBlock(config, chunks[i], i + 1, chunks.length);
+      saveArtifact(
+        "translation-block", blockKey, fullName, translatedChunk, config.provider, config.model
+      );
+    }
     translated.push(translatedChunk);
     yield translatedChunk;
   }

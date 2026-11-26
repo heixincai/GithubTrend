@@ -25,6 +25,7 @@ export function TrendingDashboard() {
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [language, setLanguage] = useState("all");
+  const [boardLanguage, setBoardLanguage] = useState("all");
   const [view, setView] = useState<"trending" | "favorites">("trending");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -38,7 +39,7 @@ export function TrendingDashboard() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`/api/trending?period=${period}&language=${language}${force ? "&refresh=1" : ""}`);
+      const response = await fetch(`/api/trending?period=${period}&language=${boardLanguage}${force ? "&refresh=1" : ""}`);
       const payload = (await response.json()) as TrendingResponse & { error?: string };
       if (!response.ok) throw new Error(payload.error || "榜单加载失败");
       setData(payload);
@@ -47,7 +48,7 @@ export function TrendingDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [period, language]);
+  }, [period, boardLanguage]);
 
   const loadFavorites = useCallback(async () => {
     const [namesResponse, reposResponse] = await Promise.all([
@@ -90,20 +91,25 @@ export function TrendingDashboard() {
   }, [visibleItems, language, query]);
 
   useEffect(() => {
-    if (!settings?.aiConfigured || view === "favorites") return;
+    if (!settings?.aiConfigured || view === "favorites" || loading || !data) return;
     const candidates = filteredItems
       .filter((item) => !overviews[item.fullName] && !overviewBusy.has(item.fullName) && !overviewFailed.has(item.fullName))
       .slice(0, Math.max(0, 10 - Object.keys(overviews).length));
     for (const item of candidates) {
       setOverviewBusy((current) => new Set(current).add(item.fullName));
+    }
+    for (const item of candidates) {
       void fetch("/api/overview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fullName: item.fullName, description: item.description }),
       })
-        .then(async (response) => (await response.json()) as { overview?: string })
-        .then((payload) => {
-          if (payload.overview) setOverviews((current) => ({ ...current, [item.fullName]: payload.overview! }));
+        .then(async (response) => {
+          const payload = (await response.json()) as { overview?: string; error?: string };
+          if (!response.ok || !payload.overview) {
+            throw new Error(payload.error || "概览生成失败");
+          }
+          setOverviews((current) => ({ ...current, [item.fullName]: payload.overview! }));
         })
         .catch(() => {
           setOverviewFailed((current) => new Set(current).add(item.fullName));
@@ -116,7 +122,7 @@ export function TrendingDashboard() {
           });
         });
     }
-  }, [filteredItems, overviews, overviewBusy, overviewFailed, settings, view]);
+  }, [filteredItems, overviews, overviewBusy, overviewFailed, settings, view, loading, data]);
 
   async function toggleFavorite(item: TrendingItem) {
     const favorite = !favoriteIds.has(item.fullName);
@@ -135,6 +141,22 @@ export function TrendingDashboard() {
     setView(nextView);
     setLanguage("all");
     if (nextView === "favorites") void loadFavorites();
+  }
+
+  function chooseLanguage(nextLanguage: string) {
+    setLanguage(nextLanguage);
+  }
+
+  function browseLanguageTrend() {
+    if (language === "all") return;
+    setBoardLanguage(language);
+    setQuery("");
+  }
+
+  function backToAllTrends() {
+    setBoardLanguage("all");
+    setLanguage("all");
+    setQuery("");
   }
 
   return (
@@ -180,7 +202,7 @@ export function TrendingDashboard() {
               key={option.value}
               className={period === option.value && view === "trending" ? "active" : ""}
               disabled={view === "favorites"}
-              onClick={() => setPeriod(option.value)}
+              onClick={() => { setPeriod(option.value); setLanguage("all"); }}
             >
               {option.label}
             </button>
@@ -190,10 +212,18 @@ export function TrendingDashboard() {
           <SearchIcon />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索仓库、描述或语言" />
         </div>
-        <select value={language} onChange={(event) => setLanguage(event.target.value)} aria-label="按语言筛选">
+        <select value={language} onChange={(event) => chooseLanguage(event.target.value)} aria-label="按语言筛选">
           <option value="all">全部语言</option>
           {languages.map((item) => <option key={item} value={item}>{item}</option>)}
         </select>
+        {view === "trending" && language !== "all" && (
+          <button className="language-trend-button" onClick={browseLanguageTrend}>
+            查看 {language} 趋势
+          </button>
+        )}
+        {view === "trending" && boardLanguage !== "all" && (
+          <button className="language-trend-button" onClick={backToAllTrends}>返回综合趋势</button>
+        )}
         {view === "trending" && (
           <button className="refresh-button" onClick={() => void loadTrending(true)} disabled={loading} title="刷新榜单">
             <RefreshIcon className={loading ? "spin" : ""} /> 刷新
@@ -202,7 +232,7 @@ export function TrendingDashboard() {
       </section>
 
       <div className="status-line">
-        <span>{view === "favorites" ? "收藏列表" : `GitHub 官方${PERIODS.find((item) => item.value === period)?.gainLabel}趋势`}</span>
+        <span>{view === "favorites" ? "收藏列表" : `GitHub 官方${PERIODS.find((item) => item.value === period)?.gainLabel}${boardLanguage === "all" ? "" : ` · ${boardLanguage}`}趋势`}</span>
         <span>{filteredItems.length} 个项目</span>
         {data?.source === "github-trending" && view === "trending" && <span className="source-note">涨星数来自 GitHub Trending</span>}
         {data?.stale && <span className="stale-warning">数据可能已过期</span>}
@@ -216,6 +246,11 @@ export function TrendingDashboard() {
           <SearchIcon />
           <h2>{view === "favorites" ? "还没有收藏项目" : "没有匹配的项目"}</h2>
           <p>{view === "favorites" ? "在榜单卡片上点击书签，项目会保存在这里。" : "试试清除搜索词或切换语言筛选。"}</p>
+          {view === "trending" && language !== "all" && boardLanguage === "all" && (
+            <button className="primary-button empty-action" onClick={browseLanguageTrend}>
+              查看 GitHub {language} 趋势
+            </button>
+          )}
         </div>
       )}
 
