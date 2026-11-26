@@ -44,6 +44,14 @@ pnpm dev
 
 填写 API Key 后，点击「测试 AI 连接」再保存。
 
+如果所在网络不能直接访问目标 AI 服务，请先启动代理，再通过环境变量启动 StarScope：
+
+```bash
+HTTPS_PROXY=http://127.0.0.1:7890 ./start.sh
+```
+
+应用会把 `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` 传给 AI 请求。代理地址请替换成实际端口。
+
 ### Ollama
 
 Base URL 填 `http://127.0.0.1:11434`，模型填本机已下载的模型，例如 `qwen2.5:7b`。无需 API Key。

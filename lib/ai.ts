@@ -1,5 +1,6 @@
 import { getArtifact, getProviderConfig, saveArtifact } from "./db";
 import { splitMarkdown } from "./markdown";
+import { aiFetch, describeNetworkError } from "./ai-network";
 import type { ProviderConfig } from "./types";
 
 interface ChatMessage {
@@ -17,22 +18,28 @@ export async function chat(config: ProviderConfig, messages: ChatMessage[]): Pro
   }
 
   const isOllama = config.provider === "ollama";
-  const response = isOllama
-    ? await fetch(endpoint(config.baseUrl, "/api/chat"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: config.model, messages, stream: false }),
-        signal: AbortSignal.timeout(120_000),
-      })
-    : await fetch(endpoint(config.baseUrl, "/chat/completions"), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${config.apiKey}`,
-        },
-        body: JSON.stringify({ model: config.model, messages, temperature: 0.2, stream: false }),
-        signal: AbortSignal.timeout(120_000),
-      });
+  const targetUrl = endpoint(config.baseUrl, isOllama ? "/api/chat" : "/chat/completions");
+  let response: Response;
+  try {
+    response = isOllama
+      ? await aiFetch(targetUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model: config.model, messages, stream: false }),
+          signal: AbortSignal.timeout(120_000),
+        })
+      : await aiFetch(targetUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${config.apiKey}`,
+          },
+          body: JSON.stringify({ model: config.model, messages, temperature: 0.2, stream: false }),
+          signal: AbortSignal.timeout(120_000),
+        });
+  } catch (error) {
+    throw new Error(describeNetworkError(error, targetUrl));
+  }
 
   if (!response.ok) {
     const details = await response.text().catch(() => "");

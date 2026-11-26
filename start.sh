@@ -4,6 +4,16 @@ cd "$(dirname "$0")"
 
 PORT="${PORT:-3000}"
 URL="http://localhost:${PORT}"
+# Node's built-in fetch does not read system proxy settings on its own.
+# Import standard proxy variables while leaving them untouched when unset.
+if [[ -n "${HTTPS_PROXY:-}" || -n "${https_proxy:-}" ]]; then
+  export HTTPS_PROXY="${HTTPS_PROXY:-${https_proxy:-}}"
+  export https_proxy="${https_proxy:-${HTTPS_PROXY:-}}"
+fi
+if [[ -n "${HTTP_PROXY:-}" || -n "${http_proxy:-}" ]]; then
+  export HTTP_PROXY="${HTTP_PROXY:-${http_proxy:-}}"
+  export http_proxy="${http_proxy:-${HTTP_PROXY:-}}"
+fi
 
 if curl -fsS --max-time 1 "${URL}/api/health" 2>/dev/null | grep -q '"service":"StarScope"'; then
   open "${URL}"
