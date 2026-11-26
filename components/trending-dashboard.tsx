@@ -15,8 +15,40 @@ const PERIODS: Array<{ value: Period; label: string; gainLabel: string }> = [
   { value: "weekly", label: "本周", gainLabel: "本周" },
   { value: "monthly", label: "本月", gainLabel: "本月" },
 ];
+const OVERVIEW_CONCURRENCY = 2;
 
 interface FavoriteRepo extends TrendingItem {}
+
+class NonRetryableOverviewError extends Error {}
+
+async function loadOverview(item: TrendingItem): Promise<string> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch("/api/overview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName: item.fullName, description: item.description }),
+      });
+      const payload = (await response.json()) as { overview?: string; error?: string };
+      if (!response.ok || !payload.overview) {
+        const message = payload.error || "概览生成失败";
+        if (response.status !== 429 && response.status < 500) {
+          throw new NonRetryableOverviewError(message);
+        }
+        throw new Error(message);
+      }
+      return payload.overview;
+    } catch (cause) {
+      lastError = cause;
+      if (cause instanceof NonRetryableOverviewError) throw cause;
+      if (attempt < 2) {
+        await new Promise((resolve) => setTimeout(resolve, 750 * 2 ** attempt));
+      }
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("概览生成失败");
+}
 
 export function TrendingDashboard() {
   const [period, setPeriod] = useState<Period>("daily");
@@ -92,24 +124,17 @@ export function TrendingDashboard() {
 
   useEffect(() => {
     if (!settings?.aiConfigured || view === "favorites" || loading || !data) return;
+    const availableSlots = Math.max(0, OVERVIEW_CONCURRENCY - overviewBusy.size);
     const candidates = filteredItems
       .filter((item) => !overviews[item.fullName] && !overviewBusy.has(item.fullName) && !overviewFailed.has(item.fullName))
-      .slice(0, Math.max(0, 10 - Object.keys(overviews).length));
+      .slice(0, availableSlots);
     for (const item of candidates) {
       setOverviewBusy((current) => new Set(current).add(item.fullName));
     }
     for (const item of candidates) {
-      void fetch("/api/overview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName: item.fullName, description: item.description }),
-      })
-        .then(async (response) => {
-          const payload = (await response.json()) as { overview?: string; error?: string };
-          if (!response.ok || !payload.overview) {
-            throw new Error(payload.error || "概览生成失败");
-          }
-          setOverviews((current) => ({ ...current, [item.fullName]: payload.overview! }));
+      void loadOverview(item)
+        .then((overview) => {
+          setOverviews((current) => ({ ...current, [item.fullName]: overview }));
         })
         .catch(() => {
           setOverviewFailed((current) => new Set(current).add(item.fullName));
@@ -281,7 +306,9 @@ export function TrendingDashboard() {
             <div className="ai-overview">
               <div className="ai-label"><SparkIcon /> AI 概览</div>
               <p>{overviews[item.fullName] || (settings?.aiConfigured
-                ? (overviewBusy.has(item.fullName) ? "正在生成项目概览…" : "进入详情页可生成完整概览")
+                ? (overviewFailed.has(item.fullName)
+                  ? "概览生成失败，进入详情页可重试"
+                  : overviewBusy.has(item.fullName) ? "正在生成项目概览…" : "概览排队生成中…")
                 : "配置 AI 后，这里会显示项目用途摘要。")}</p>
             </div>
             <div className="repo-meta">
