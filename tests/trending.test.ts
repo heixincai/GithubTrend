@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { boardKey, mergeBoard, mergeOverviewCache } from "../lib/dashboard";
 import { parseTrendingHtml } from "../lib/trending";
 import { splitMarkdown } from "../lib/markdown";
+import type { TrendingResponse } from "../lib/types";
 
 const fixture = `
 <article class="Box-row">
@@ -32,4 +34,32 @@ test("splits markdown without losing content", () => {
   const chunks = splitMarkdown(input, 35);
   assert.ok(chunks.length > 1);
   assert.equal(chunks.join("").replace(/\s/g, ""), input.replace(/\s/g, ""));
+});
+
+test("keeps each period in an independent board cache", () => {
+  const dailyKey = boardKey("daily", "all");
+  const weeklyKey = boardKey("weekly", "all");
+  const response: TrendingResponse = {
+    items: [], period: "weekly", language: "all", fetchedAt: "now",
+    stale: false, source: "github-trending",
+  };
+  const boards = mergeBoard({ [dailyKey]: { ...response, period: "daily" } }, weeklyKey, response);
+  assert.equal(boards[dailyKey].period, "daily");
+  assert.equal(boards[weeklyKey].period, "weekly");
+});
+
+test("merges overviews returned with a board response", () => {
+  const key = boardKey("daily", "all");
+  const response: TrendingResponse = {
+    items: [], period: "daily", language: "all", fetchedAt: "now",
+    stale: false, source: "github-trending", overviews: { "new/repo": "新概览" },
+  };
+  const boards = mergeBoard({
+    [key]: { ...response, overviews: { "old/repo": "旧概览" } },
+  }, key, response);
+  assert.deepEqual(boards[key].overviews, { "old/repo": "旧概览", "new/repo": "新概览" });
+  assert.deepEqual(
+    mergeOverviewCache({ "old/repo": "旧概览" }, response.overviews),
+    { "old/repo": "旧概览", "new/repo": "新概览" },
+  );
 });

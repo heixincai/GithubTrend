@@ -1,4 +1,5 @@
 import { getTrending } from "@/lib/trending";
+import { getLatestOverviews } from "@/lib/db";
 import { errorResponse } from "@/lib/http";
 import type { Period } from "@/lib/types";
 
@@ -15,7 +16,8 @@ export async function GET(request: Request) {
   const force = url.searchParams.get("refresh") === "1";
   try {
     const result = await getTrending(period, language, force);
-    return Response.json(result, { headers: { "Cache-Control": "no-store" } });
+    const overviews = getLatestOverviews(result.items.map((item) => item.fullName));
+    return Response.json({ ...result, overviews }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return errorResponse(error, 502);
   }

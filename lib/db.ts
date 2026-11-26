@@ -201,6 +201,21 @@ export function saveArtifact(
   ).run(kind, cacheKey, fullName, content, provider, model, new Date().toISOString());
 }
 
+export function getLatestOverviews(fullNames: string[]): Record<string, string> {
+  if (fullNames.length === 0) return {};
+  const placeholders = fullNames.map(() => "?").join(", ");
+  const rows = db.prepare(
+    `SELECT full_name, content FROM ai_artifacts
+     WHERE kind = 'overview' AND full_name IN (${placeholders})
+     ORDER BY created_at DESC`
+  ).all(...fullNames) as Array<{ full_name: string; content: string }>;
+  const overviews: Record<string, string> = {};
+  for (const row of rows) {
+    if (!overviews[row.full_name]) overviews[row.full_name] = row.content;
+  }
+  return overviews;
+}
+
 export function toggleFavorite(fullName: string, favorite: boolean): void {
   if (favorite) {
     db.prepare("INSERT OR IGNORE INTO favorites (full_name, created_at) VALUES (?, ?)")

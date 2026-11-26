@@ -21,6 +21,7 @@ export interface TrendingResponse {
   fetchedAt: string;
   stale: boolean;
   source: "github-trending";
+  overviews?: Record<string, string>;
 }
 
 export interface RepoDetail extends TrendingItem {

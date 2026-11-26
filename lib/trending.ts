@@ -2,12 +2,15 @@ import * as cheerio from "cheerio";
 import { cacheTrending, readTrendingCache } from "./db";
 import type { Period, TrendingItem, TrendingResponse } from "./types";
 
+type TrendingResult = Omit<TrendingResponse, "stale"> & { stale?: boolean };
+
 const PERIOD_TTL_MS = 60 * 60 * 1000;
 const PERIOD_WORD: Record<Period, string> = {
   daily: "today",
   weekly: "this week",
   monthly: "this month",
 };
+const pendingTrending = new Map<string, Promise<TrendingResult>>();
 
 function parseNumber(raw: string): number {
   return Number(raw.replace(/[^0-9]/g, "")) || 0;
@@ -75,10 +78,9 @@ export async function fetchTrending(period: Period, language: string): Promise<T
   return items;
 }
 
-export async function getTrending(
-  period: Period, language: string, forceRefresh = false
-): Promise<TrendingResponse> {
-  const normalizedLanguage = language?.trim().toLowerCase() || "all";
+async function loadTrending(
+  period: Period, normalizedLanguage: string, forceRefresh: boolean
+): Promise<TrendingResult> {
   const cached = readTrendingCache(period, normalizedLanguage);
   const age = cached ? Date.now() - new Date(cached.fetchedAt).getTime() : Infinity;
   if (cached && !forceRefresh && age < PERIOD_TTL_MS) {
@@ -104,5 +106,24 @@ export async function getTrending(
       };
     }
     throw error;
+  }
+}
+
+export async function getTrending(
+  period: Period, language: string, forceRefresh = false
+): Promise<TrendingResult> {
+  const normalizedLanguage = language?.trim().toLowerCase() || "all";
+  const key = `${period}:${normalizedLanguage}`;
+  if (!forceRefresh) {
+    const pending = pendingTrending.get(key);
+    if (pending) return pending;
+  }
+
+  const request = loadTrending(period, normalizedLanguage, forceRefresh);
+  pendingTrending.set(key, request);
+  try {
+    return await request;
+  } finally {
+    if (pendingTrending.get(key) === request) pendingTrending.delete(key);
   }
 }

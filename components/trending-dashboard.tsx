@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookmarkIcon, ExternalIcon, FlameIcon, RefreshIcon, SearchIcon,
   SettingsIcon, SparkIcon, StarIcon,
 } from "./icons";
 import { formatDate, formatNumber, LanguageBadge } from "./provider-badge";
 import { SettingsDialog } from "./settings-dialog";
+import { boardKey, mergeBoard, mergeOverviewCache } from "@/lib/dashboard";
 import type { Period, PublicSettings, TrendingItem, TrendingResponse } from "@/lib/types";
 
 const PERIODS: Array<{ value: Period; label: string; gainLabel: string }> = [
@@ -52,35 +53,69 @@ async function loadOverview(item: TrendingItem): Promise<string> {
 
 export function TrendingDashboard() {
   const [period, setPeriod] = useState<Period>("daily");
-  const [data, setData] = useState<TrendingResponse | null>(null);
+  const [boards, setBoards] = useState<Record<string, TrendingResponse>>({});
+  const [boardLoading, setBoardLoading] = useState<Set<string>>(new Set());
+  const [boardErrors, setBoardErrors] = useState<Record<string, string>>({});
   const [favoriteRepos, setFavoriteRepos] = useState<FavoriteRepo[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [language, setLanguage] = useState("all");
   const [boardLanguage, setBoardLanguage] = useState("all");
   const [view, setView] = useState<"trending" | "favorites">("trending");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [overviews, setOverviews] = useState<Record<string, string>>({});
   const [overviewBusy, setOverviewBusy] = useState<Set<string>>(new Set());
   const [overviewFailed, setOverviewFailed] = useState<Set<string>>(new Set());
+  const [generationEnabled, setGenerationEnabled] = useState(false);
+  const inflightBoards = useRef(new Set<string>());
 
-  const loadTrending = useCallback(async (force = false) => {
-    setLoading(true);
-    setError("");
+  const activeBoardKey = boardKey(period, boardLanguage);
+  const activeBoard = boards[activeBoardKey];
+
+  const loadTrending = useCallback(async (
+    targetPeriod: Period, targetLanguage: string, force = false
+  ) => {
+    const key = boardKey(targetPeriod, targetLanguage);
+    if (inflightBoards.current.has(key)) {
+      setBoardLoading((current) => new Set(current).add(key));
+      return;
+    }
+    inflightBoards.current.add(key);
+    setBoardLoading((current) => new Set(current).add(key));
+    setBoardErrors((current) => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
     try {
-      const response = await fetch(`/api/trending?period=${period}&language=${boardLanguage}${force ? "&refresh=1" : ""}`);
+      const response = await fetch(
+        `/api/trending?period=${targetPeriod}&language=${encodeURIComponent(targetLanguage)}${force ? "&refresh=1" : ""}`
+      );
       const payload = (await response.json()) as TrendingResponse & { error?: string };
       if (!response.ok) throw new Error(payload.error || "榜单加载失败");
-      setData(payload);
+      setBoards((current) => mergeBoard(current, key, payload));
+      setOverviews((current) => mergeOverviewCache(current, payload.overviews));
+      setOverviewFailed((current) => {
+        const next = new Set(current);
+        for (const fullName of Object.keys(payload.overviews || {})) next.delete(fullName);
+        return next;
+      });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "榜单加载失败");
+      setBoardErrors((current) => ({
+        ...current,
+        [key]: cause instanceof Error ? cause.message : "榜单加载失败",
+      }));
     } finally {
-      setLoading(false);
+      inflightBoards.current.delete(key);
+      setBoardLoading((current) => {
+        const next = new Set(current);
+        next.delete(key);
+        return next;
+      });
     }
-  }, [period, boardLanguage]);
+  }, []);
 
   const loadFavorites = useCallback(async () => {
     const [namesResponse, reposResponse] = await Promise.all([
@@ -99,13 +134,32 @@ export function TrendingDashboard() {
     if (response.ok) setSettings((await response.json()) as PublicSettings);
   }, []);
 
-  useEffect(() => { void loadTrending(); }, [loadTrending]);
+  useEffect(() => {
+    void loadTrending("daily", "all");
+  }, [loadTrending]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      for (const option of PERIODS) {
+        void loadTrending(option.value, "all");
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [loadTrending]);
+
   useEffect(() => {
     void loadFavorites();
     void loadSettings();
   }, [loadFavorites, loadSettings]);
 
-  const visibleItems = view === "favorites" ? favoriteRepos : data?.items || [];
+  useEffect(() => {
+    const timer = window.setTimeout(() => setGenerationEnabled(true), 800);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const loading = view === "trending" && !activeBoard && boardLoading.has(activeBoardKey);
+  const error = view === "trending" ? boardErrors[activeBoardKey] || "" : "";
+  const visibleItems = view === "favorites" ? favoriteRepos : activeBoard?.items || [];
   const languages = useMemo(
     () => [...new Set(visibleItems.map((item) => item.language).filter((value): value is string => Boolean(value)))].sort(),
     [visibleItems]
@@ -123,7 +177,7 @@ export function TrendingDashboard() {
   }, [visibleItems, language, query]);
 
   useEffect(() => {
-    if (!settings?.aiConfigured || view === "favorites" || loading || !data) return;
+    if (!settings?.aiConfigured || !generationEnabled || view === "favorites" || !activeBoard) return;
     const availableSlots = Math.max(0, OVERVIEW_CONCURRENCY - overviewBusy.size);
     const candidates = filteredItems
       .filter((item) => !overviews[item.fullName] && !overviewBusy.has(item.fullName) && !overviewFailed.has(item.fullName))
@@ -147,7 +201,7 @@ export function TrendingDashboard() {
           });
         });
     }
-  }, [filteredItems, overviews, overviewBusy, overviewFailed, settings, view, loading, data]);
+  }, [filteredItems, overviews, overviewBusy, overviewFailed, settings, generationEnabled, view, activeBoard]);
 
   async function toggleFavorite(item: TrendingItem) {
     const favorite = !favoriteIds.has(item.fullName);
@@ -176,12 +230,14 @@ export function TrendingDashboard() {
     if (language === "all") return;
     setBoardLanguage(language);
     setQuery("");
+    void loadTrending(period, language);
   }
 
   function backToAllTrends() {
     setBoardLanguage("all");
     setLanguage("all");
     setQuery("");
+    void loadTrending(period, "all");
   }
 
   return (
@@ -227,7 +283,11 @@ export function TrendingDashboard() {
               key={option.value}
               className={period === option.value && view === "trending" ? "active" : ""}
               disabled={view === "favorites"}
-              onClick={() => { setPeriod(option.value); setLanguage("all"); }}
+              onClick={() => {
+                setPeriod(option.value);
+                setLanguage("all");
+                void loadTrending(option.value, boardLanguage);
+              }}
             >
               {option.label}
             </button>
@@ -250,22 +310,28 @@ export function TrendingDashboard() {
           <button className="language-trend-button" onClick={backToAllTrends}>返回综合趋势</button>
         )}
         {view === "trending" && (
-          <button className="refresh-button" onClick={() => void loadTrending(true)} disabled={loading} title="刷新榜单">
-            <RefreshIcon className={loading ? "spin" : ""} /> 刷新
+          <button
+            className="refresh-button"
+            onClick={() => void loadTrending(period, boardLanguage, true)}
+            disabled={boardLoading.has(activeBoardKey)}
+            title="刷新榜单"
+          >
+            <RefreshIcon className={boardLoading.has(activeBoardKey) ? "spin" : ""} /> 刷新
           </button>
         )}
       </section>
 
       <div className="status-line">
         <span>{view === "favorites" ? "收藏列表" : `GitHub 官方${PERIODS.find((item) => item.value === period)?.gainLabel}${boardLanguage === "all" ? "" : ` · ${boardLanguage}`}趋势`}</span>
-        <span>{filteredItems.length} 个项目</span>
-        {data?.source === "github-trending" && view === "trending" && <span className="source-note">涨星数来自 GitHub Trending</span>}
-        {data?.stale && <span className="stale-warning">数据可能已过期</span>}
-        {data && <span>更新于 {formatDate(data.fetchedAt)}</span>}
+        <span>{loading ? "正在加载榜单…" : `${filteredItems.length} 个项目`}</span>
+        {!loading && boardLoading.has(activeBoardKey) && <span className="board-loading-note">正在更新榜单…</span>}
+        {activeBoard?.source === "github-trending" && view === "trending" && <span className="source-note">涨星数来自 GitHub Trending</span>}
+        {activeBoard?.stale && <span className="stale-warning">数据可能已过期</span>}
+        {activeBoard && <span>更新于 {formatDate(activeBoard.fetchedAt)}</span>}
       </div>
 
-      {error && <div className="notice error"><strong>榜单暂时不可用</strong><span>{error}</span><button onClick={() => void loadTrending(true)}>重试</button></div>}
-      {data?.stale && <div className="notice warning">当前展示的是本地缓存。GitHub 请求失败，连接恢复后请刷新。</div>}
+      {error && <div className="notice error"><strong>榜单暂时不可用</strong><span>{error}</span><button onClick={() => void loadTrending(period, boardLanguage, true)}>重试</button></div>}
+      {activeBoard?.stale && <div className="notice warning">当前展示的是本地缓存。GitHub 请求失败，连接恢复后请刷新。</div>}
       {!loading && !error && filteredItems.length === 0 && (
         <div className="empty-state">
           <SearchIcon />
@@ -280,7 +346,7 @@ export function TrendingDashboard() {
       )}
 
       <section className={`repo-grid ${loading ? "loading" : ""}`}>
-        {loading && !data && Array.from({ length: 6 }).map((_, index) => <div className="repo-card skeleton" key={index} />)}
+        {loading && Array.from({ length: 6 }).map((_, index) => <div className="repo-card skeleton" key={index} />)}
         {filteredItems.map((item, index) => (
           <article className="repo-card" key={item.fullName}>
             <div className="card-top">
