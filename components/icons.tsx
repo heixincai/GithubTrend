@@ -82,3 +82,23 @@ export function CloseIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function PaletteIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" d="M12 3a9 9 0 1 0 0 18h1.2a1.8 1.8 0 0 0 1.1-3.2 1.8 1.8 0 0 1 1.1-3.2H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3Z" />
+      <circle cx="7.5" cy="10" r="1" fill="currentColor" />
+      <circle cx="10.5" cy="6.8" r="1" fill="currentColor" />
+      <circle cx="15" cy="7.4" r="1" fill="currentColor" />
+      <circle cx="6.9" cy="14.4" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="m5 12 4.3 4.3L19 6.7" />
+    </svg>
+  );
+}

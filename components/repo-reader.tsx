@@ -8,11 +8,14 @@ import { ArrowLeftIcon, BookmarkIcon, ExternalIcon, FlameIcon, RefreshIcon, Spar
 import { formatDate, formatNumber, LanguageBadge } from "./provider-badge";
 import { proxiedImageUrl, resolvedReadmeLink } from "@/lib/image-url";
 import { SettingsDialog } from "./settings-dialog";
+import { ThemeSwitcher } from "./theme-switcher";
+import { useTheme } from "./theme-root";
 import type { PublicSettings, ReadmeResult, RepoDetail } from "@/lib/types";
 
 interface Props { fullName: string }
 
 export function RepoReader({ fullName }: Props) {
+  const { theme, setTheme } = useTheme();
   const [repo, setRepo] = useState<RepoDetail | null>(null);
   const [readme, setReadme] = useState<ReadmeResult | null>(null);
   const [settings, setSettings] = useState<PublicSettings | null>(null);
@@ -154,6 +157,7 @@ export function RepoReader({ fullName }: Props) {
       <header className="reader-topbar">
         <Link href="/" className="back-link"><ArrowLeftIcon /> 返回榜单</Link>
         <div className="top-actions">
+          <ThemeSwitcher theme={theme} onChange={setTheme} />
           <button className={`quiet-button ${settings?.aiConfigured ? "connected" : ""}`} onClick={() => setSettingsOpen(true)}>
             <SparkIcon /> {settings?.aiConfigured ? "AI 已连接" : "配置 AI"}
           </button>

@@ -8,6 +8,8 @@ import {
 } from "./icons";
 import { formatDate, formatNumber, LanguageBadge } from "./provider-badge";
 import { SettingsDialog } from "./settings-dialog";
+import { ThemeSwitcher } from "./theme-switcher";
+import { useTheme } from "./theme-root";
 import { boardKey, mergeBoard, mergeOverviewCache } from "@/lib/dashboard";
 import type { Period, PublicSettings, TrendingItem, TrendingResponse } from "@/lib/types";
 
@@ -52,6 +54,7 @@ async function loadOverview(item: TrendingItem): Promise<string> {
 }
 
 export function TrendingDashboard() {
+  const { theme, setTheme } = useTheme();
   const [period, setPeriod] = useState<Period>("daily");
   const [boards, setBoards] = useState<Record<string, TrendingResponse>>({});
   const [boardLoading, setBoardLoading] = useState<Set<string>>(new Set());
@@ -248,6 +251,7 @@ export function TrendingDashboard() {
           <span><strong>StarScope</strong><small>星野</small></span>
         </Link>
         <div className="top-actions">
+          <ThemeSwitcher theme={theme} onChange={setTheme} />
           <button
             className={`quiet-button ${settings?.aiConfigured ? "connected" : ""}`}
             onClick={() => setSettingsOpen(true)}

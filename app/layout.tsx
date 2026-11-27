@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ThemeRoot } from "@/components/theme-root";
+import { getThemeInitializationScript } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,8 +10,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN">
-      <body>{children}</body>
+    <html lang="zh-CN" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: getThemeInitializationScript() }} />
+      </head>
+      <body><ThemeRoot>{children}</ThemeRoot></body>
     </html>
   );
 }
