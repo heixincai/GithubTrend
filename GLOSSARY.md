@@ -1,6 +1,6 @@
-# RepoTide
+# GithubTrend
 
-RepoTide（中文名：开源潮汐）是一个本地运行的 GitHub 热门项目发现与阅读工具。它关注的是“最近正在获得关注”的仓库，而不是全站 star 总数排行榜。
+GithubTrend（中文名：GitHub 趋势速读）是一个本地运行的 GitHub 热门项目发现与阅读工具。它关注的是“最近正在获得关注”的仓库，而不是全站 star 总数排行榜。
 
 ## Language
 
@@ -13,7 +13,7 @@ GitHub Trending 页面在今日、本周或本月口径下展示的 star 增长�
 _Avoid_: 涨星数、star 增量（单独使用时口径不清）
 
 **自有快照（Star Snapshot）**：
-RepoTide 在某个自然日记录的仓库 star 总数，用于未来计算不依赖 GitHub Trending 的增长趋势。
+GithubTrend 在某个自然日记录的仓库 star 总数，用于未来计算不依赖 GitHub Trending 的增长趋势。
 _Avoid_: 历史数据、趋势缓存
 
 **AI 概览（AI Overview）**：

@@ -4,8 +4,8 @@ import { getThemeInitializationScript } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RepoTide · 开源潮汐",
-  description: "发现 GitHub 上正在升温的开源项目",
+  title: "GithubTrend · GitHub 趋势速读",
+  description: "查看 GitHub 今日、本周、本月涨星项目，并生成中文概览与 README 译文",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

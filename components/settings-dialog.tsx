@@ -85,7 +85,7 @@ export function SettingsDialog({ settings, onClose, onSaved }: Props) {
           <div><p className="eyebrow">LOCAL SETTINGS</p><h2 id="settings-title">连接你的 AI</h2></div>
           <button className="icon-button" onClick={onClose} aria-label="关闭"><CloseIcon /></button>
         </div>
-        <p className="modal-intro">RepoTide 只在本机运行。密钥保存在本地 SQLite 中，服务端不会把它返回给浏览器。</p>
+        <p className="modal-intro">GithubTrend 只在本机运行。密钥保存在本地 SQLite 中，服务端不会把它返回给浏览器。</p>
 
         <div className="provider-switch">
           <button className={provider === "openai" ? "active" : ""} onClick={() => changeProvider("openai")}>

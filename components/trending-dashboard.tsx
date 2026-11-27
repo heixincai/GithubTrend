@@ -248,7 +248,7 @@ export function TrendingDashboard() {
       <header className="topbar">
         <Link className="brand" href="/">
           <span className="brand-mark"><StarIcon /></span>
-          <span><strong>RepoTide</strong><small>开源潮汐</small></span>
+          <span><strong>GithubTrend</strong><small>GitHub 趋势速读</small></span>
         </Link>
         <div className="top-actions">
           <ThemeSwitcher theme={theme} onChange={setTheme} />
@@ -400,7 +400,7 @@ export function TrendingDashboard() {
           onSaved={(next) => { setSettings(next); setSettingsOpen(false); }}
         />
       )}
-      <footer><span>RepoTide · 本地运行</span><span>数据来源 GitHub Trending · README 由 AI 翻译</span></footer>
+      <footer><span>GithubTrend · 本地运行</span><span>数据来源 GitHub Trending · README 由 AI 翻译</span></footer>
     </main>
   );
 }

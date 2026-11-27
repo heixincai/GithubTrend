@@ -3,15 +3,23 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { AIProvider, ProviderConfig, TrendingItem } from "./types";
 
-const DATA_DIR = process.env.REPOTIDE_DATA_DIR || process.env.STARSCOPE_DATA_DIR || path.join(process.cwd(), "data");
+const DATA_DIR =
+  process.env.GITHUBTREND_DATA_DIR ||
+  process.env.REPOTIDE_DATA_DIR ||
+  process.env.STARSCOPE_DATA_DIR ||
+  path.join(process.cwd(), "data");
 mkdirSync(DATA_DIR, { recursive: true });
 
-const globalForDb = globalThis as unknown as { repoTideDb?: DatabaseSync };
-const dataFile = path.join(DATA_DIR, "repotide.db");
-const legacyDataFile = path.join(DATA_DIR, "starscope.db");
-const databaseFile = existsSync(dataFile) || !existsSync(legacyDataFile) ? dataFile : legacyDataFile;
-const db = globalForDb.repoTideDb ?? new DatabaseSync(databaseFile);
-if (!globalForDb.repoTideDb) globalForDb.repoTideDb = db;
+const globalForDb = globalThis as unknown as { githubTrendDb?: DatabaseSync };
+const dataFile = path.join(DATA_DIR, "githubtrend.db");
+const legacyDataFiles = [
+  path.join(DATA_DIR, "repotide.db"),
+  path.join(DATA_DIR, "starscope.db"),
+];
+const existingDataFile = [dataFile, ...legacyDataFiles].find(existsSync);
+const databaseFile = existingDataFile || dataFile;
+const db = globalForDb.githubTrendDb ?? new DatabaseSync(databaseFile);
+if (!globalForDb.githubTrendDb) globalForDb.githubTrendDb = db;
 
 db.exec(`
   PRAGMA journal_mode = WAL;

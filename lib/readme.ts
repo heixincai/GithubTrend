@@ -26,7 +26,7 @@ export async function getReadme(fullName: string, forceRefresh = false): Promise
     const response = await fetch(`https://api.github.com/repos/${fullName}/readme`, {
       headers: {
         Accept: "application/vnd.github.raw+json",
-        "User-Agent": "RepoTide/0.1",
+        "User-Agent": "GithubTrend/0.1",
         "X-GitHub-Api-Version": "2022-11-28",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },

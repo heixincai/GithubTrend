@@ -1,4 +1,4 @@
-# RepoTide · 开源潮汐
+# GithubTrend · GitHub 趋势速读
 
 一个本地运行的 GitHub 热门项目发现工具。按**今天 / 本周 / 本月**查看 GitHub Trending，快速阅读项目概况，并把非中文 README 翻译成中文。
 
@@ -17,7 +17,7 @@
 ## 快速开始
 
 ```bash
-cd /Users/mr.black/Documents/AI/RepoTide
+cd /Users/mr.black/Documents/AI/GithubTrend
 ./start.sh
 ```
 
@@ -44,7 +44,7 @@ pnpm dev
 
 填写 API Key 后，点击「测试 AI 连接」再保存。
 
-如果所在网络不能直接访问目标 AI 服务，请先启动代理，再通过环境变量启动 RepoTide：
+如果所在网络不能直接访问目标 AI 服务，请先启动代理，再通过环境变量启动 GithubTrend：
 
 ```bash
 HTTPS_PROXY=http://127.0.0.1:7890 ./start.sh
@@ -62,16 +62,18 @@ API Key 以下拉设置中的「GitHub Token」为可选项，用于提高 GitHu
 
 ## 数据口径
 
-周期涨星数来自 **GitHub Trending 官方页面**，不是 RepoTide 自行统计的结果。GitHub REST API 不提供任意周期的 star 增量。
+周期涨星数来自 **GitHub Trending 官方页面**，不是 GithubTrend 自行统计的结果。GitHub REST API 不提供任意周期的 star 增量。
 
-应用每天会将榜单项目的 star 总数写入 `data/repotide.db`，作为未来「自有趋势」能力的数据基础。
+应用每天会将榜单项目的 star 总数写入 `data/githubtrend.db`，作为未来「自有趋势」能力的数据基础。
 
 ## 本地数据
 
 所有数据默认放在 `data/`：
 
-- `repotide.db`：榜单缓存、README、AI 概览、译文、收藏、设置与 star 快照
+- `githubtrend.db`：榜单缓存、README、AI 概览、译文、收藏、设置与 star 快照
 - `image-cache/`：README 图片缓存
+
+从旧版本升级时，程序会自动继续读取已有的 `repotide.db` 或 `starscope.db`，不会清空已有收藏、设置和译文。
 
 API 密钥保存在本机 SQLite 中。服务端 API 不会把密钥返回给浏览器。
 

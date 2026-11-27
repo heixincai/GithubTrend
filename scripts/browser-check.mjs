@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core';
 
-const BASE_URL = process.env.REPOTIDE_URL || process.env.STARSCOPE_URL || 'http://127.0.0.1:3100';
+const BASE_URL = process.env.GITHUBTREND_URL || process.env.REPOTIDE_URL || process.env.STARSCOPE_URL || 'http://127.0.0.1:3100';
 
 const browser = await chromium.launch({
   executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -17,7 +17,7 @@ const title = await page.locator('h1').first().innerText();
 const cards = await page.locator('.repo-card:not(.skeleton)').count();
 const firstRepo = await page.locator('.repo-heading strong').first().innerText();
 const gains = await page.locator('.repo-meta .gain').count();
-await page.screenshot({ path: '/tmp/repotide-home.png', fullPage: true });
+await page.screenshot({ path: '/tmp/githubtrend-home.png', fullPage: true });
 
 await page.getByRole('button', { name: '本周' }).click();
 await page.waitForTimeout(1800);
@@ -39,7 +39,7 @@ const favoriteFirst = await page.locator('.repo-heading strong').first().innerTe
 await page.getByRole('button', { name: /配置 AI/ }).first().click();
 await page.waitForSelector('.modal');
 const modalVisible = await page.locator('.modal').isVisible();
-await page.screenshot({ path: '/tmp/repotide-settings.png' });
+await page.screenshot({ path: '/tmp/githubtrend-settings.png' });
 await page.locator('.modal .icon-button').click();
 
 await page.goto(`${BASE_URL}/repo/obra/superpowers`, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -48,7 +48,7 @@ const readerTitle = await page.locator('.repo-title h1').innerText();
 const readmeHeadings = await page.locator('.markdown-body h1, .markdown-body h2').count();
 await page.getByRole('button', { name: '中文译文' }).click();
 const configPromptVisible = await page.getByRole('button', { name: '配置 AI' }).last().isVisible();
-await page.screenshot({ path: '/tmp/repotide-reader.png', fullPage: true });
+await page.screenshot({ path: '/tmp/githubtrend-reader.png', fullPage: true });
 
 console.log(JSON.stringify({
   title, cards, firstRepo, gains, weeklyCards, weeklyFirst, searchedCards,

@@ -49,8 +49,10 @@ export const THEMES = [
 export type ThemeId = (typeof THEMES)[number]["id"];
 
 export const DEFAULT_THEME: ThemeId = "tokyo-night";
-export const THEME_STORAGE_KEY = "repotide-theme";
-export const LEGACY_THEME_STORAGE_KEY = "starscope-theme";
+export const THEME_STORAGE_KEY = "githubtrend-theme";
+export const LEGACY_THEME_STORAGE_KEYS = ["repotide-theme", "starscope-theme"] as const;
+// Kept as a compatibility alias for older imports during the rename.
+export const LEGACY_THEME_STORAGE_KEY = LEGACY_THEME_STORAGE_KEYS[0];
 
 export function isThemeId(value: string | null): value is ThemeId {
   return THEMES.some((theme) => theme.id === value);
@@ -58,5 +60,5 @@ export function isThemeId(value: string | null): value is ThemeId {
 
 export function getThemeInitializationScript(): string {
   const ids = JSON.stringify(THEMES.map((theme) => theme.id));
-  return `(() => { try { const key = ${JSON.stringify(THEME_STORAGE_KEY)}; const legacy = localStorage.getItem(${JSON.stringify(LEGACY_THEME_STORAGE_KEY)}); const saved = localStorage.getItem(key); const allowed = ${ids}; const theme = allowed.includes(saved) ? saved : allowed.includes(legacy) ? legacy : ${JSON.stringify(DEFAULT_THEME)}; document.documentElement.dataset.theme = theme; localStorage.setItem(key, theme); } catch { document.documentElement.dataset.theme = ${JSON.stringify(DEFAULT_THEME)}; } })();`;
+  return `(() => { try { const key = ${JSON.stringify(THEME_STORAGE_KEY)}; const saved = localStorage.getItem(key); const allowed = ${ids}; const legacyKeys = ${JSON.stringify(LEGACY_THEME_STORAGE_KEYS)}; const legacy = legacyKeys.map((legacyKey) => localStorage.getItem(legacyKey)).find((value) => allowed.includes(value)); const theme = allowed.includes(saved) ? saved : legacy || ${JSON.stringify(DEFAULT_THEME)}; document.documentElement.dataset.theme = theme; localStorage.setItem(key, theme); } catch { document.documentElement.dataset.theme = ${JSON.stringify(DEFAULT_THEME)}; } })();`;
 }

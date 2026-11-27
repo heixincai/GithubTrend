@@ -1,8 +1,8 @@
 import { EnvHttpProxyAgent, fetch as undiciFetch, type Dispatcher } from "undici";
 
 const globalForAi = globalThis as unknown as {
-  repoTideAiDispatcher?: Dispatcher;
-  repoTideProxyKey?: string;
+  githubTrendAiDispatcher?: Dispatcher;
+  githubTrendProxyKey?: string;
 };
 
 function proxyEnvironmentKey(): string {
@@ -19,12 +19,12 @@ function proxyEnvironmentKey(): string {
 function aiFetchDispatcher(): Dispatcher | undefined {
   const proxyKey = proxyEnvironmentKey();
   if (!proxyKey.replace(/\0/g, "")) return undefined;
-  if (globalForAi.repoTideAiDispatcher && globalForAi.repoTideProxyKey === proxyKey) {
-    return globalForAi.repoTideAiDispatcher;
+  if (globalForAi.githubTrendAiDispatcher && globalForAi.githubTrendProxyKey === proxyKey) {
+    return globalForAi.githubTrendAiDispatcher;
   }
-  globalForAi.repoTideProxyKey = proxyKey;
-  globalForAi.repoTideAiDispatcher = new EnvHttpProxyAgent();
-  return globalForAi.repoTideAiDispatcher;
+  globalForAi.githubTrendProxyKey = proxyKey;
+  globalForAi.githubTrendAiDispatcher = new EnvHttpProxyAgent();
+  return globalForAi.githubTrendAiDispatcher;
 }
 
 interface AiFetchInit {
