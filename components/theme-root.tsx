@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
-  DEFAULT_THEME, isThemeId, THEME_STORAGE_KEY, type ThemeId,
+  DEFAULT_THEME, isThemeId, LEGACY_THEME_STORAGE_KEY, THEME_STORAGE_KEY, type ThemeId,
 } from "@/lib/theme";
 
 const ThemeContext = createContext<{ theme: ThemeId; setTheme: (theme: ThemeId) => void } | null>(null);
@@ -13,8 +13,11 @@ export function ThemeRoot({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    const initial = isThemeId(saved) ? saved : DEFAULT_THEME;
+    const legacySaved = localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
+    const initialTheme = isThemeId(saved) ? saved : isThemeId(legacySaved) ? legacySaved : null;
+    const initial = initialTheme || DEFAULT_THEME;
     setThemeState(initial);
+    localStorage.setItem(THEME_STORAGE_KEY, initial);
     document.documentElement.dataset.theme = initial;
     initialized.current = true;
   }, []);

@@ -1,5 +1,5 @@
 export const dynamic = "force-dynamic";
 
 export function GET() {
-  return Response.json({ ok: true, service: "StarScope", time: new Date().toISOString() });
+  return Response.json({ ok: true, service: "RepoTide", time: new Date().toISOString() });
 }

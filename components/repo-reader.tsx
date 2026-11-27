@@ -244,7 +244,7 @@ export function RepoReader({ fullName }: Props) {
         </div>
       </section>
 
-      <footer><span>StarScope · README 原文与译文均保留 Markdown 结构</span><span>译文由 AI 生成，请以原文为准</span></footer>
+      <footer><span>RepoTide · README 原文与译文均保留 Markdown 结构</span><span>译文由 AI 生成，请以原文为准</span></footer>
       {settingsOpen && (
         <SettingsDialog settings={settings} onClose={() => setSettingsOpen(false)} onSaved={(next) => { setSettings(next); setSettingsOpen(false); }} />
       )}

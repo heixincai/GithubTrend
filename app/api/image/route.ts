@@ -5,7 +5,10 @@ import { errorResponse } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
-const CACHE_DIR = path.join(process.env.STARSCOPE_DATA_DIR || path.join(process.cwd(), "data"), "image-cache");
+const CACHE_DIR = path.join(
+  process.env.REPOTIDE_DATA_DIR || process.env.STARSCOPE_DATA_DIR || path.join(process.cwd(), "data"),
+  "image-cache",
+);
 const MAX_BYTES = 12 * 1024 * 1024;
 
 function cachePath(key: string, suffix: string): string {
@@ -61,7 +64,7 @@ export async function GET(request: Request) {
 
   try {
     const response = await fetch(target, {
-      headers: { "User-Agent": "StarScope/0.1 (local README image proxy)", Accept: "image/*" },
+      headers: { "User-Agent": "RepoTide/0.1 (local README image proxy)", Accept: "image/*" },
       redirect: "follow",
       signal: AbortSignal.timeout(25_000),
     });

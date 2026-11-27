@@ -4,7 +4,7 @@ import { getThemeInitializationScript } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "StarScope · 星野",
+  title: "RepoTide · 开源潮汐",
   description: "发现 GitHub 上正在升温的开源项目",
 };
 

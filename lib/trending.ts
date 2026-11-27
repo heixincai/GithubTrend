@@ -64,7 +64,7 @@ function trendingUrl(period: Period, language: string): string {
 export async function fetchTrending(period: Period, language: string): Promise<TrendingItem[]> {
   const response = await fetch(trendingUrl(period, language), {
     headers: {
-      "User-Agent": "StarScope/0.1 (local GitHub trending reader)",
+      "User-Agent": "RepoTide/0.1 (local GitHub trending reader)",
       Accept: "text/html,application/xhtml+xml",
       "Accept-Language": "en-US,en;q=0.8",
     },

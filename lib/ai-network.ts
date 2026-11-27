@@ -1,8 +1,8 @@
 import { EnvHttpProxyAgent, fetch as undiciFetch, type Dispatcher } from "undici";
 
 const globalForAi = globalThis as unknown as {
-  starscopeAiDispatcher?: Dispatcher;
-  starscopeProxyKey?: string;
+  repoTideAiDispatcher?: Dispatcher;
+  repoTideProxyKey?: string;
 };
 
 function proxyEnvironmentKey(): string {
@@ -19,12 +19,12 @@ function proxyEnvironmentKey(): string {
 function aiFetchDispatcher(): Dispatcher | undefined {
   const proxyKey = proxyEnvironmentKey();
   if (!proxyKey.replace(/\0/g, "")) return undefined;
-  if (globalForAi.starscopeAiDispatcher && globalForAi.starscopeProxyKey === proxyKey) {
-    return globalForAi.starscopeAiDispatcher;
+  if (globalForAi.repoTideAiDispatcher && globalForAi.repoTideProxyKey === proxyKey) {
+    return globalForAi.repoTideAiDispatcher;
   }
-  globalForAi.starscopeProxyKey = proxyKey;
-  globalForAi.starscopeAiDispatcher = new EnvHttpProxyAgent();
-  return globalForAi.starscopeAiDispatcher;
+  globalForAi.repoTideProxyKey = proxyKey;
+  globalForAi.repoTideAiDispatcher = new EnvHttpProxyAgent();
+  return globalForAi.repoTideAiDispatcher;
 }
 
 interface AiFetchInit {

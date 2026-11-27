@@ -15,7 +15,7 @@ if [[ -n "${HTTP_PROXY:-}" || -n "${http_proxy:-}" ]]; then
   export http_proxy="${http_proxy:-${HTTP_PROXY:-}}"
 fi
 
-if curl -fsS --max-time 1 "${URL}/api/health" 2>/dev/null | grep -q '"service":"StarScope"'; then
+if curl -fsS --max-time 1 "${URL}/api/health" 2>/dev/null | grep -q '"service":"RepoTide"'; then
   open "${URL}"
   exit 0
 fi
@@ -38,7 +38,7 @@ SERVER_PID=$!
 trap 'kill "${SERVER_PID}" 2>/dev/null || true' INT TERM EXIT
 
 for _ in {1..60}; do
-  if curl -fsS --max-time 1 "${URL}/api/health" 2>/dev/null | grep -q '"service":"StarScope"'; then
+  if curl -fsS --max-time 1 "${URL}/api/health" 2>/dev/null | grep -q '"service":"RepoTide"'; then
     open "${URL}"
     wait "${SERVER_PID}"
     exit 0
@@ -46,5 +46,5 @@ for _ in {1..60}; do
   sleep 0.5
 done
 
-echo "StarScope 启动超时，请运行 pnpm start 查看错误。" >&2
+echo "RepoTide 启动超时，请运行 pnpm start 查看错误。" >&2
 exit 1
