@@ -17,7 +17,8 @@
 ## 快速开始
 
 ```bash
-cd /Users/mr.black/Documents/AI/GithubTrend
+git clone https://github.com/heixincai/GithubTrend.git
+cd GithubTrend
 ./start.sh
 ```
 
