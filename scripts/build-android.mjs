@@ -1,4 +1,4 @@
-import { access, copyFile, mkdir, readdir, stat } from "node:fs/promises";
+import { access, copyFile, mkdir, readFile, readdir, stat } from "node:fs/promises";
 import { spawn, spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
@@ -8,6 +8,9 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(scriptDir, "..");
 const androidDir = path.join(root, "android");
 const mode = process.argv[2] === "release" ? "release" : "debug";
+const appBuildGradle = await readFile(path.join(androidDir, "app/build.gradle"), "utf8");
+const versionName = appBuildGradle.match(/versionName\s+["']([^"']+)["']/)?.[1];
+if (!versionName) throw new Error("无法从 android/app/build.gradle 读取 versionName。");
 const javaCandidates = [
   process.env.JAVA_HOME,
   process.env.HOME ? path.join(process.env.HOME, ".local/jdk21") : undefined,
@@ -85,12 +88,11 @@ await run("./gradlew", [mode === "release" ? "assembleRelease" : "assembleDebug"
 
 const apkName = mode === "release" ? "app-release-unsigned.apk" : "app-debug.apk";
 const outputDir = path.join(root, "releases");
-const output = path.join(outputDir, `GithubTrend-0.1.0-${mode}.apk`);
+const output = path.join(outputDir, `GithubTrend-${versionName}-${mode}.apk`);
 await mkdir(outputDir, { recursive: true });
 await copyFile(path.join(androidDir, "app/build/outputs/apk", mode, apkName), output);
 
 const { createHash } = await import("node:crypto");
-const { readFile } = await import("node:fs/promises");
 const hash = createHash("sha256").update(await readFile(output)).digest("hex");
 const info = await stat(output);
 console.log(`\nAPK: ${output}`);

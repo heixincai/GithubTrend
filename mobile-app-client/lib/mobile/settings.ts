@@ -41,7 +41,7 @@ export function saveSettings(settings: MobileSettings): void {
 }
 
 export function normalizeSettings(settings: MobileSettings): MobileSettings {
-  const apiKey = settings.apiKey.trim();
+  const apiKey = settings.apiKey.trim().replace(/^Bearer\s+/i, "").trim();
   const githubToken = settings.githubToken.trim();
   return {
     ...settings,

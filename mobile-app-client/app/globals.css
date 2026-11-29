@@ -447,6 +447,7 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
 .form-message.info { color: var(--muted); background: var(--bg-soft); }
 .form-message.success { color: var(--accent); background: var(--success-soft); }
 .form-message.error { color: var(--danger); background: var(--danger-soft); }
+.request-preview { margin: 8px 2px 0; color: var(--muted); font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 18px; }
 .key-hint { display: flex; align-items: center; gap: 5px; color: var(--subtle); font-size: 11px; margin: 16px 0 0; }
 .key-hint svg { width: 13px; height: 13px; }

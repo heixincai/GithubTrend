@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CloseIcon, SparkIcon } from "../icons";
 import { PRESETS, loadSettings, publicSettings, saveSettings } from "@/lib/mobile/settings";
 import { testMobileAi } from "@/lib/mobile/ai";
+import { aiEndpoint } from "@/lib/mobile/ai-response";
 import type { MobileSettings } from "@/lib/mobile/types";
 import type { PublicSettings } from "@/lib/types";
 
@@ -102,11 +103,14 @@ export function MobileSettingsDialog({ settings, onClose, onSaved }: Props) {
         </div>
 
         {message && <p className={`form-message ${messageKind}`}>{message}</p>}
+        {provider === "openai" && baseUrl.trim() && (
+          <p className="request-preview">请求地址：{aiEndpoint(baseUrl, "/chat/completions")}</p>
+        )}
         <div className="modal-actions">
           <button className="quiet-button" onClick={() => void testConnection()} disabled={testing || saving}>{testing ? "测试中…" : "测试 AI 连接"}</button>
           <button className="primary-button" onClick={save} disabled={saving}>{saving ? "保存中…" : "保存设置"}</button>
         </div>
-        <p className="key-hint"><SparkIcon /> 建议先测试连接，再回到榜单生成概览和译文。</p>
+        <p className="key-hint"><SparkIcon /> Base URL 填服务根地址（如 https://api.openai.com/v1），也可以直接粘贴完整的 /chat/completions 地址。建议先测试连接。</p>
       </div>
     </div>
   );

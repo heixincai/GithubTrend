@@ -18,7 +18,7 @@
 
 GithubTrend 提供可直接安装的独立 Android APK。安装后由手机直接访问 GitHub 和 AI 服务，**不需要连接或运行电脑端**。
 
-APK 下载：[`releases/GithubTrend-0.1.0-debug.apk`](./releases/GithubTrend-0.1.0-debug.apk)
+APK 下载：[`releases/GithubTrend-0.1.1-debug.apk`](./releases/GithubTrend-0.1.1-debug.apk)
 
 1. 在 Android 手机上打开上面的 APK 下载链接。
 2. 允许浏览器安装来自此来源的应用。
@@ -35,7 +35,7 @@ pnpm install
 pnpm android:apk
 ```
 
-构建产物会自动复制到 `releases/GithubTrend-0.1.0-debug.apk`。如 JDK 或 Android SDK 不在常见位置，请设置 `JAVA_HOME` / `ANDROID_HOME`。
+构建产物会自动复制到 `releases/GithubTrend-0.1.1-debug.apk`。如 JDK 或 Android SDK 不在常见位置，请设置 `JAVA_HOME` / `ANDROID_HOME`。
 
 正式发布前需要为 APK 配置自己的签名；当前 debug APK 可直接安装测试，但不应作为商店正式版本。
 
@@ -62,6 +62,14 @@ cd GithubTrend
 | 其他兼容服务 | 服务商提供的 `/v1` 地址 | 对应模型名 |
 
 填写 API Key 后，点击「测试 AI 连接」再保存。
+
+Base URL 通常填写服务根地址（例如 `https://api.openai.com/v1`），也可以直接填写完整的 `/chat/completions` 地址。API Key 只填 Key 本身，不需要添加 `Bearer`。
+
+如果出现 `HTTP 401`：
+
+1. 确认 API Key 与 Base URL 属于同一家服务，没有混用不同服务商的 Key。
+2. 检查 Key 是否完整、仍然有效，以及账户是否有该模型权限。
+3. 确认 Base URL 没有漏掉 `/v1` 等必要路径。应用会显示服务商返回的具体报错。
 
 网页版如果所在网络不能直接访问目标 AI 服务，请先启动代理，再通过环境变量启动 GithubTrend：
 

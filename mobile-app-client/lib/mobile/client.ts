@@ -1,5 +1,6 @@
 import { Capacitor, CapacitorHttp, type HttpOptions } from "@capacitor/core";
 import { MOBILE_CACHE, readBoard, readReadme, readRepo, rememberRepos, saveBoard, saveReadme } from "./cache";
+import { serializeNativeResponseData } from "./ai-response";
 import type { Period, PublicSettings, ReadmeResult, RepoDetail, StoredRepo, TrendingItem, TrendingResponse } from "./types";
 
 const githubHeaders = (token = ""): Record<string, string> => ({
@@ -38,9 +39,13 @@ export async function nativeFetch(url: string, init: RequestInit = {}): Promise<
     options.data = typeof init.body === "string" ? init.body : await new Response(init.body).text();
   }
   const result = await CapacitorHttp.request(options);
-  return new Response(result.data, {
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(result.headers || {})) {
+    if (value != null) headers.set(key, String(value));
+  }
+  return new Response(serializeNativeResponseData(result.data), {
     status: result.status,
-    headers: result.headers,
+    headers,
   });
 }
 

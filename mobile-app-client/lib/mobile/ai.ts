@@ -1,16 +1,13 @@
 import { readBlock, readOverview, readTranslation, saveBlock, saveOverview, saveTranslation } from "./cache";
 import { loadSettings } from "./settings";
 import { loadReadme, nativeFetch } from "./client";
+import { aiEndpoint, formatAiHttpError } from "./ai-response";
 import { splitMarkdown } from "@/lib/markdown";
 import type { MobileOverviewResponse, MobileSettings } from "./types";
 
 interface ChatMessage {
   role: "system" | "user" | "assistant";
   content: string;
-}
-
-function endpoint(baseUrl: string, path: string): string {
-  return `${baseUrl.replace(/\/+$/, "")}${path}`;
 }
 
 function describeError(error: unknown, targetUrl: string): string {
@@ -23,20 +20,23 @@ function describeError(error: unknown, targetUrl: string): string {
 }
 
 async function chat(config: MobileSettings, messages: ChatMessage[]): Promise<string> {
-  if (config.provider === "openai" && !config.apiKey) throw new Error("请先在设置中填写 API Key");
+  const apiKey = config.apiKey.trim().replace(/^Bearer\s+/i, "").trim();
+  const model = config.model.trim();
+  if (config.provider === "openai" && !apiKey) throw new Error("请先在设置中填写 API Key");
+  if (!model) throw new Error("请先填写模型名称");
   const isOllama = config.provider === "ollama";
-  const targetUrl = endpoint(config.baseUrl, isOllama ? "/api/chat" : "/chat/completions");
+  const targetUrl = aiEndpoint(config.baseUrl, isOllama ? "/api/chat" : "/chat/completions");
   let response: Response;
   try {
     response = await nativeFetch(targetUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(isOllama ? {} : { Authorization: `Bearer ${config.apiKey}` }),
+        ...(isOllama ? {} : { Authorization: `Bearer ${apiKey}` }),
       },
       body: JSON.stringify(isOllama
-        ? { model: config.model, messages, stream: false }
-        : { model: config.model, messages, temperature: 0.2, stream: false }),
+        ? { model, messages, stream: false }
+        : { model, messages, temperature: 0.2, stream: false }),
       signal: AbortSignal.timeout(120_000),
     });
   } catch (error) {
@@ -44,7 +44,7 @@ async function chat(config: MobileSettings, messages: ChatMessage[]): Promise<st
   }
   if (!response.ok) {
     const details = await response.text().catch(() => "");
-    throw new Error(`AI 请求失败（HTTP ${response.status}）${details ? `：${details.slice(0, 300)}` : ""}`);
+    throw new Error(formatAiHttpError(response.status, details));
   }
   const data = (await response.json()) as {
     choices?: Array<{ message?: { content?: string } }>;
