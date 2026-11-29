@@ -8,3 +8,12 @@ data/
 test-results/
 
 *.tsbuildinfo
+
+mobile-app-client/node_modules/
+mobile-app-client/.next/
+mobile-app-client/out/
+mobile-web/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties

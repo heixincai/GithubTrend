@@ -1,6 +1,6 @@
 # GithubTrend · GitHub 趋势速读
 
-一个本地运行的 GitHub 热门项目发现工具。按**今天 / 本周 / 本月**查看 GitHub Trending，快速阅读项目概况，并把非中文 README 翻译成中文。
+一个可独立安装到 Android 手机、也支持本地网页运行的 GitHub 热门项目发现工具。按**今天 / 本周 / 本月**查看 GitHub Trending，快速阅读项目概况，并把非中文 README 翻译成中文。
 
 ## 功能
 
@@ -8,13 +8,38 @@
 - 仓库名、描述、语言搜索，以及语言筛选
 - 收藏项目，收藏列表持久化
 - 未配置 AI 时仍可浏览榜单与 README 原文
-- 支持 OpenAI-compatible 服务和本机 Ollama
+- 支持 OpenAI-compatible 服务和 Ollama
 - AI 自动生成全部榜单项目的中文概览，并以每批 2 个项目并发处理
 - README 原文 / 中文译文切换；翻译保留 Markdown 结构并逐段流式显示
 - 榜单、README、译文、概览和图片本地缓存
-- 每日 star 总数快照，为后续自有趋势统计积累数据
+- 网页版每日 star 总数快照，为后续自有趋势统计积累数据
 
-## 快速开始
+## Android APK（推荐）
+
+GithubTrend 提供可直接安装的独立 Android APK。安装后由手机直接访问 GitHub 和 AI 服务，**不需要连接或运行电脑端**。
+
+APK 下载：[`releases/GithubTrend-0.1.0-debug.apk`](./releases/GithubTrend-0.1.0-debug.apk)
+
+1. 在 Android 手机上打开上面的 APK 下载链接。
+2. 允许浏览器安装来自此来源的应用。
+3. 安装后打开 GithubTrend，并按需配置 AI。
+
+独立版的数据保存在手机应用本地：收藏、榜单缓存、README、概览与译文都不会上传到 GithubTrend 的服务器。查看趋势、README 与生成 AI 内容仍需要手机联网。
+
+### 构建 APK
+
+需要 Node.js 22+、JDK 21 和 Android SDK 36：
+
+```bash
+pnpm install
+pnpm android:apk
+```
+
+构建产物会自动复制到 `releases/GithubTrend-0.1.0-debug.apk`。如 JDK 或 Android SDK 不在常见位置，请设置 `JAVA_HOME` / `ANDROID_HOME`。
+
+正式发布前需要为 APK 配置自己的签名；当前 debug APK 可直接安装测试，但不应作为商店正式版本。
+
+## 网页版
 
 ```bash
 git clone https://github.com/heixincai/GithubTrend.git
@@ -22,23 +47,7 @@ cd GithubTrend
 ./start.sh
 ```
 
-首次启动会自动安装依赖并构建，然后打开 `http://localhost:3000`。启动脚本会同时显示手机可访问的局域网地址。
-
-### 安卓手机使用
-
-1. 让安卓手机和运行 GithubTrend 的电脑连接同一个 Wi-Fi。
-2. 运行 `./start.sh`，在终端找到类似 `http://192.168.31.43:3000` 的“安卓手机访问”地址。
-3. 在安卓 Chrome 中打开该地址。
-4. 点击页面底部提示，或在 Chrome 菜单中选择“安装应用”/“添加到主屏幕”。
-
-安装后会以全屏应用形式打开。GithubTrend 的榜单缓存、AI 请求和 SQLite 数据仍由电脑端服务处理，因此手机访问时必须保持电脑上的服务运行。
-
-也可以手动运行：
-
-```bash
-pnpm install
-pnpm dev
-```
+首次启动会自动安装依赖并构建，然后打开 `http://localhost:3000`。网页版仍可使用电脑端 SQLite 缓存、收藏与 AI 设置。
 
 ## 配置 AI
 
@@ -54,17 +63,17 @@ pnpm dev
 
 填写 API Key 后，点击「测试 AI 连接」再保存。
 
-如果所在网络不能直接访问目标 AI 服务，请先启动代理，再通过环境变量启动 GithubTrend：
+网页版如果所在网络不能直接访问目标 AI 服务，请先启动代理，再通过环境变量启动 GithubTrend：
 
 ```bash
 HTTPS_PROXY=http://127.0.0.1:7890 ./start.sh
 ```
 
-应用会把 `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` 传给 AI 请求。代理地址请替换成实际端口。
+网页版会把 `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` 传给 AI 请求。代理地址请替换成实际端口。Android 独立版直接使用手机当前网络。
 
 ### Ollama
 
-Base URL 填 `http://127.0.0.1:11434`，模型填本机已下载的模型，例如 `qwen2.5:7b`。无需 API Key。
+网页版可将 Base URL 填为 `http://127.0.0.1:11434`。Android 独立版需填写手机能够访问的 Ollama 地址；`127.0.0.1` 在手机上指向手机自身，不是电脑。模型示例为 `qwen2.5:7b`，无需 API Key。
 
 ### GitHub Token
 
@@ -74,26 +83,30 @@ API Key 以下拉设置中的「GitHub Token」为可选项，用于提高 GitHu
 
 周期涨星数来自 **GitHub Trending 官方页面**，不是 GithubTrend 自行统计的结果。GitHub REST API 不提供任意周期的 star 增量。
 
-应用每天会将榜单项目的 star 总数写入 `data/githubtrend.db`，作为未来「自有趋势」能力的数据基础。
+网页版每天会将榜单项目的 star 总数写入 `data/githubtrend.db`，作为未来「自有趋势」能力的数据基础。
 
 ## 本地数据
 
-所有数据默认放在 `data/`：
+网页版数据默认放在 `data/`：
 
 - `githubtrend.db`：榜单缓存、README、AI 概览、译文、收藏、设置与 star 快照
 - `image-cache/`：README 图片缓存
 
+Android 独立版使用应用私有存储保存收藏、榜单缓存、README、AI 概览与译文。
+
 从旧版本升级时，程序会自动继续读取已有的 `repotide.db` 或 `starscope.db`，不会清空已有收藏、设置和译文。
 
-API 密钥保存在本机 SQLite 中。服务端 API 不会把密钥返回给浏览器。
+网页版的 API 密钥保存在本机 SQLite 中，服务端 API 不会把密钥返回给浏览器；Android 独立版的密钥只保存在手机应用本地。
 
 ## 开发
 
 ```bash
-pnpm test        # 单元测试
-pnpm exec tsc --noEmit
-pnpm build
-node scripts/browser-check.mjs  # 需要先启动服务
+pnpm test                                # 单元测试
+pnpm exec tsc --noEmit                   # 网页端类型检查
+pnpm build                               # 网页端生产构建
+pnpm --dir mobile-app-client exec tsc --noEmit
+pnpm --dir mobile-app-client build       # 静态手机客户端
+node scripts/browser-check.mjs           # 需要先启动网页版
 ```
 
 ## 设计文档
