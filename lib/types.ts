@@ -20,6 +20,8 @@ export interface TrendingResponse {
   language: string;
   fetchedAt: string;
   stale: boolean;
+  /** Period whose cached board is being shown when this board could not be fetched. */
+  staleFrom?: Period;
   source: "github-trending";
   overviews?: Record<string, string>;
 }
@@ -47,6 +49,8 @@ export interface PublicSettings {
   hasApiKey: boolean;
   hasGithubToken: boolean;
   aiConfigured: boolean;
+  proxyUrl: string;
+  proxyAuto: boolean;
 }
 
 export interface ReadmeResult {

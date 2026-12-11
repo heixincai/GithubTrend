@@ -67,6 +67,8 @@ test("removes an accidentally pasted Bearer prefix", () => {
     hasApiKey: true,
     hasGithubToken: false,
     aiConfigured: true,
+    proxyUrl: "",
+    proxyAuto: false,
   });
   assert.equal(settings.apiKey, "sk-secret");
 });

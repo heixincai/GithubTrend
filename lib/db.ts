@@ -119,8 +119,19 @@ export function saveProviderConfig(update: {
   else if (update.githubToken !== undefined) setSettingRaw("github.token", update.githubToken.trim());
 }
 
+export function getProxyConfig(): { url: string; auto: boolean } | null {
+  const url = getSettingRaw("network.proxyUrl");
+  return url ? { url, auto: getSettingRaw("network.proxyAuto") === "1" } : null;
+}
+
+export function saveProxyConfig(url: string, auto: boolean): void {
+  setSettingRaw("network.proxyUrl", url);
+  setSettingRaw("network.proxyAuto", url && auto ? "1" : "0");
+}
+
 export function getPublicSettings() {
   const config = getProviderConfig();
+  const proxy = getProxyConfig();
   return {
     provider: config.provider,
     baseUrl: config.baseUrl,
@@ -128,6 +139,8 @@ export function getPublicSettings() {
     hasApiKey: Boolean(config.apiKey),
     hasGithubToken: Boolean(config.githubToken),
     aiConfigured: config.provider === "ollama" || Boolean(config.apiKey),
+    proxyUrl: proxy?.url ?? "",
+    proxyAuto: Boolean(proxy?.auto),
   };
 }
 
@@ -169,6 +182,29 @@ export function readTrendingCache(period: string, language: string): {
   if (!row) return null;
   try {
     return { items: JSON.parse(row.payload) as TrendingItem[], fetchedAt: row.fetched_at };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Newest cached board for a language across the other periods. Used as a last
+ * resort when the requested period has no cache row at all and GitHub is
+ * unreachable, so the view degrades to stale data instead of an error.
+ */
+export function readLatestTrendingCache(
+  language: string, excludePeriod = ""
+): { period: string; items: TrendingItem[]; fetchedAt: string } | null {
+  const row = db.prepare(
+    `SELECT period, payload, fetched_at FROM trending_cache
+     WHERE language = ? AND period <> ?
+     ORDER BY fetched_at DESC LIMIT 1`
+  ).get(language, excludePeriod) as { period: string; payload: string; fetched_at: string } | undefined;
+  if (!row) return null;
+  try {
+    const items = JSON.parse(row.payload) as TrendingItem[];
+    if (items.length === 0) return null;
+    return { period: row.period, items, fetchedAt: row.fetched_at };
   } catch {
     return null;
   }

@@ -10,7 +10,7 @@ import { formatDate, formatNumber, LanguageBadge } from "./provider-badge";
 import { SettingsDialog } from "./settings-dialog";
 import { ThemeSwitcher } from "./theme-switcher";
 import { useTheme } from "./theme-root";
-import { boardKey, mergeBoard, mergeOverviewCache } from "@/lib/dashboard";
+import { boardKey, describeBoardError, mergeBoard, mergeOverviewCache, requestBoard } from "@/lib/dashboard";
 import type { Period, PublicSettings, TrendingItem, TrendingResponse } from "@/lib/types";
 
 const PERIODS: Array<{ value: Period; label: string; gainLabel: string }> = [
@@ -76,6 +76,10 @@ export function TrendingDashboard() {
   const activeBoardKey = boardKey(period, boardLanguage);
   const activeBoard = boards[activeBoardKey];
 
+  const fetchBoard = useCallback(async (
+    targetPeriod: Period, targetLanguage: string, force: boolean
+  ) => requestBoard(fetch, targetPeriod, targetLanguage, force), []);
+
   const loadTrending = useCallback(async (
     targetPeriod: Period, targetLanguage: string, force = false
   ) => {
@@ -93,11 +97,7 @@ export function TrendingDashboard() {
       return next;
     });
     try {
-      const response = await fetch(
-        `/api/trending?period=${targetPeriod}&language=${encodeURIComponent(targetLanguage)}${force ? "&refresh=1" : ""}`
-      );
-      const payload = (await response.json()) as TrendingResponse & { error?: string };
-      if (!response.ok) throw new Error(payload.error || "榜单加载失败");
+      const payload = await fetchBoard(targetPeriod, targetLanguage, force);
       setBoards((current) => mergeBoard(current, key, payload));
       setOverviews((current) => mergeOverviewCache(current, payload.overviews));
       setOverviewFailed((current) => {
@@ -108,7 +108,7 @@ export function TrendingDashboard() {
     } catch (cause) {
       setBoardErrors((current) => ({
         ...current,
-        [key]: cause instanceof Error ? cause.message : "榜单加载失败",
+        [key]: describeBoardError(cause),
       }));
     } finally {
       inflightBoards.current.delete(key);
@@ -335,7 +335,13 @@ export function TrendingDashboard() {
       </div>
 
       {error && <div className="notice error"><strong>榜单暂时不可用</strong><span>{error}</span><button onClick={() => void loadTrending(period, boardLanguage, true)}>重试</button></div>}
-      {activeBoard?.stale && <div className="notice warning">当前展示的是本地缓存。GitHub 请求失败，连接恢复后请刷新。</div>}
+      {activeBoard?.stale && (
+        <div className="notice warning">
+          {activeBoard.staleFrom
+            ? `GitHub 请求失败：当前展示的是「${PERIODS.find((option) => option.value === activeBoard.staleFrom)?.gainLabel ?? activeBoard.staleFrom}」榜的本地缓存。连接恢复后请刷新。`
+            : "当前展示的是本地缓存。GitHub 请求失败，连接恢复后请刷新。"}
+        </div>
+      )}
       {!loading && !error && filteredItems.length === 0 && (
         <div className="empty-state">
           <SearchIcon />

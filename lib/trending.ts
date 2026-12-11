@@ -1,5 +1,6 @@
 import * as cheerio from "cheerio";
-import { cacheTrending, readTrendingCache } from "./db";
+import { cacheTrending, readLatestTrendingCache, readTrendingCache } from "./db";
+import { outboundFetch } from "./network";
 import type { Period, TrendingItem, TrendingResponse } from "./types";
 
 type TrendingResult = Omit<TrendingResponse, "stale"> & { stale?: boolean };
@@ -62,7 +63,7 @@ function trendingUrl(period: Period, language: string): string {
 }
 
 export async function fetchTrending(period: Period, language: string): Promise<TrendingItem[]> {
-  const response = await fetch(trendingUrl(period, language), {
+  const response = await outboundFetch(trendingUrl(period, language), {
     headers: {
       "User-Agent": "GithubTrend/0.1 (local GitHub trending reader)",
       Accept: "text/html,application/xhtml+xml",
@@ -103,6 +104,17 @@ async function loadTrending(
       return {
         items: cached.items, period, language: normalizedLanguage, fetchedAt: cached.fetchedAt,
         stale: true, source: "github-trending",
+      };
+    }
+    // The requested period has never been cached. Serving another period's
+    // board (labelled through staleFrom) beats answering 502 and leaving the
+    // tab empty until GitHub is reachable again.
+    const fallback = readLatestTrendingCache(normalizedLanguage, period);
+    if (fallback) {
+      return {
+        items: fallback.items, period, language: normalizedLanguage,
+        fetchedAt: fallback.fetchedAt, stale: true, source: "github-trending",
+        staleFrom: fallback.period as Period,
       };
     }
     throw error;

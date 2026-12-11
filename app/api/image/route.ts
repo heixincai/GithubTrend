@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { errorResponse } from "@/lib/http";
+import { outboundFetch } from "@/lib/network";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +64,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const response = await fetch(target, {
+    const response = await outboundFetch(target.toString(), {
       headers: { "User-Agent": "GithubTrend/0.1 (local README image proxy)", Accept: "image/*" },
       redirect: "follow",
       signal: AbortSignal.timeout(25_000),

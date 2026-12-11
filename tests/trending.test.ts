@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { boardKey, mergeBoard, mergeOverviewCache } from "../lib/dashboard";
+import {
+  boardKey, describeBoardError, mergeBoard, mergeOverviewCache, requestBoard,
+} from "../lib/dashboard";
 import { parseTrendingHtml } from "../lib/trending";
 import { splitMarkdown } from "../lib/markdown";
 import type { TrendingResponse } from "../lib/types";
@@ -62,4 +64,42 @@ test("merges overviews returned with a board response", () => {
     mergeOverviewCache({ "old/repo": "旧概览" }, response.overviews),
     { "old/repo": "旧概览", "new/repo": "新概览" },
   );
+});
+
+test("retries a board request once before reporting an error", async () => {
+  const urls: string[] = [];
+  let calls = 0;
+  const fetcher = async (url: string) => {
+    urls.push(url);
+    calls += 1;
+    if (calls === 1) throw new TypeError("Failed to fetch");
+    return new Response(JSON.stringify({ items: [], period: "weekly", language: "all", fetchedAt: "now", stale: false, source: "github-trending" }), { status: 200 });
+  };
+  const payload = await requestBoard(fetcher, "weekly", "all", false, { delayMs: 1 });
+  assert.equal(calls, 2);
+  assert.equal(payload.period, "weekly");
+  assert.equal(urls[0], "/api/trending?period=weekly&language=all");
+  assert.equal(urls[1], urls[0]);
+});
+
+test("reports the request URL and reason after the retry also fails", async () => {
+  let calls = 0;
+  const fetcher = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ error: "GitHub Trending 返回 HTTP 429" }), { status: 502 });
+  };
+  await assert.rejects(
+    requestBoard(fetcher, "weekly", "all", true, { delayMs: 1 }),
+    /GitHub Trending 返回 HTTP 429/,
+  );
+  assert.equal(calls, 2);
+});
+
+test("names a dead local server instead of echoing Failed to fetch", () => {
+  assert.equal(
+    describeBoardError(new TypeError("Failed to fetch")),
+    "无法连接 GithubTrend 服务，请确认本地服务仍在运行",
+  );
+  assert.equal(describeBoardError(new Error("GitHub Trending 返回 HTTP 500")), "GitHub Trending 返回 HTTP 500");
+  assert.equal(describeBoardError("boom"), "榜单加载失败");
 });

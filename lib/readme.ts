@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { getProviderConfig, readReadme, saveReadme } from "./db";
+import { outboundFetch } from "./network";
 import type { ReadmeResult } from "./types";
 
 const README_TTL_MS = 24 * 60 * 60 * 1000;
@@ -23,7 +24,7 @@ export async function getReadme(fullName: string, forceRefresh = false): Promise
 
   const token = getProviderConfig().githubToken;
   try {
-    const response = await fetch(`https://api.github.com/repos/${fullName}/readme`, {
+    const response = await outboundFetch(`https://api.github.com/repos/${fullName}/readme`, {
       headers: {
         Accept: "application/vnd.github.raw+json",
         "User-Agent": "GithubTrend/0.1",

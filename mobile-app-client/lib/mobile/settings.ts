@@ -16,6 +16,8 @@ const DEFAULT_SETTINGS: MobileSettings = {
   hasApiKey: false,
   hasGithubToken: false,
   aiConfigured: false,
+  proxyUrl: "",
+  proxyAuto: false,
 };
 
 export function loadSettings(): MobileSettings {
@@ -64,6 +66,8 @@ export function publicSettings(settings: MobileSettings): PublicSettings {
     hasApiKey: normalized.hasApiKey,
     hasGithubToken: normalized.hasGithubToken,
     aiConfigured: normalized.aiConfigured,
+    proxyUrl: normalized.proxyUrl,
+    proxyAuto: normalized.proxyAuto,
   };
 }
 

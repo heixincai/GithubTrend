@@ -21,6 +21,7 @@ export function SettingsDialog({ settings, onClose, onSaved }: Props) {
   const [model, setModel] = useState(settings?.model || PRESETS[settings?.provider || "openai"].model);
   const [apiKey, setApiKey] = useState("");
   const [githubToken, setGithubToken] = useState("");
+  const [proxyUrl, setProxyUrl] = useState(settings?.proxyUrl || "");
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [message, setMessage] = useState("");
@@ -44,6 +45,8 @@ export function SettingsDialog({ settings, onClose, onSaved }: Props) {
           provider, baseUrl, model,
           ...(apiKey ? { apiKey } : {}),
           ...(githubToken ? { githubToken } : {}),
+          // Only send a proxy the user changed, so an auto-detected one keeps its fallback.
+          ...(proxyUrl.trim() !== (settings?.proxyUrl || "") ? { proxyUrl: proxyUrl.trim() } : {}),
         }),
       });
       const payload = (await response.json()) as PublicSettings & { error?: string };
@@ -106,6 +109,9 @@ export function SettingsDialog({ settings, onClose, onSaved }: Props) {
           )}
           <label className="full"><span>GitHub Token（可选，提高 API 限额）{settings?.hasGithubToken && <em>已保存</em>}</span>
             <input type="password" value={githubToken} onChange={(event) => setGithubToken(event.target.value)} placeholder="ghp_... 或 github_pat_..." autoComplete="off" />
+          </label>
+          <label className="full"><span>GitHub 代理地址（可选）{settings?.proxyAuto && <em>直连失败时已自动检测</em>}</span>
+            <input value={proxyUrl} onChange={(event) => setProxyUrl(event.target.value)} placeholder="留空则直连；直连失败时自动探测本机代理，如 http://127.0.0.1:7890" autoComplete="off" />
           </label>
         </div>
 

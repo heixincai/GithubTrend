@@ -87,6 +87,12 @@ HTTPS_PROXY=http://127.0.0.1:7890 ./start.sh
 
 API Key 以下拉设置中的「GitHub Token」为可选项，用于提高 GitHub API 限额。不填写也可以正常使用。
 
+### 榜单打不开（GitHub 直连超时或被重置）
+
+网页版的榜单、README 与图片请求按以下顺序出网：设置中填写的「GitHub 代理地址」 → `HTTP_PROXY` / `HTTPS_PROXY` 环境变量 → 直连。
+直连失败（超时、连接被重置或拒绝）时，程序会自动探测本机常见代理端口（7890、7897、7891、1080、10808、10809、8118），
+找到能访问 GitHub 的端口后记住它并重试；之后该代理关闭时会自动恢复直连。不想自动探测时，在设置中明确填写代理地址即可。
+Android 独立版由手机直接访问 GitHub，需要手机网络本身可以访问 GitHub。
 ## 数据口径
 
 周期涨星数来自 **GitHub Trending 官方页面**，不是 GithubTrend 自行统计的结果。GitHub REST API 不提供任意周期的 star 增量。
